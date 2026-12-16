@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import Settings, get_settings
 from app.database.session import Database
 from app.routers import auth, business, dashboard, health, payments, products, sales, webhooks
+from app.routers import voice
 from app.services.pey_client import HttpPeyClient, MockPeyClient
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -114,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(payments.router)
     app.include_router(dashboard.router)
     app.include_router(webhooks.router)
+    app.include_router(voice.router)
 
     @app.get("/", include_in_schema=False)
     def root():
