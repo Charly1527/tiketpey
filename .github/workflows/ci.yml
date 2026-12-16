@@ -23,7 +23,7 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
       - name: Pruebas automatizadas (proveedor Pey simulado aislado)
-        run: pytest -q
+        run: python -m pytest -q
       - name: Validar migraciones Alembic
         env:
           DATABASE_URL: sqlite:///./ci_migrations.db
