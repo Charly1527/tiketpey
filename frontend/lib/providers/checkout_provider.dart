@@ -66,7 +66,10 @@ class CheckoutProvider extends ChangeNotifier {
 
   String _newIdempotencyKey() {
     final random = Random.secure();
-    final suffix = random.nextInt(1 << 32).toRadixString(16);
+    final suffix = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     return 'checkout-${DateTime.now().microsecondsSinceEpoch}-$suffix';
   }
 
@@ -102,8 +105,8 @@ class CheckoutProvider extends ChangeNotifier {
     _stage = CheckoutStage.creatingSale;
     _notify();
 
-    final key = _newIdempotencyKey();
     try {
+      final key = _newIdempotencyKey();
       final sale = await repository.createSale(items);
       _sale = sale;
       _stage = CheckoutStage.creatingPayment;
