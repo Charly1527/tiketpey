@@ -55,23 +55,14 @@ jobs:
         run: flutter test
       - name: Compilar APK (release, URL del backend por dart-define)
         env:
-          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://api.example.com' }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://tikepay.ssjcro.fun' }}
         run: |
           flutter build apk --release \
             --dart-define=BACKEND_URL="${BACKEND_URL}" \
             --build-name=1.0.0 --build-number=${{ github.run_number }}
-      - name: Compilar web (opcional)
-        env:
-          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://api.example.com' }}
-        run: flutter build web --release --dart-define=BACKEND_URL="${BACKEND_URL}"
       - name: Publicar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: tikepay-android-apk
           path: frontend/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-      - name: Publicar build web como artefacto
-        uses: actions/upload-artifact@v4
-        with:
-          name: tikepay-web
-          path: frontend/build/web

@@ -33,6 +33,7 @@ class ApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    List<int>? rawBody,
     Map<String, String>? query,
     Map<String, String>? headers,
     int timeoutSeconds = 20,
@@ -51,7 +52,7 @@ class ApiClient {
     http.Response response;
     try {
       final requestHeaders = _headers(hasBody: body != null, extra: headers);
-      final encoded = body != null ? jsonEncode(body) : null;
+      final encoded = rawBody ?? (body != null ? jsonEncode(body) : null);
       final Future<http.Response> future;
       switch (method) {
         case 'GET':
@@ -112,6 +113,25 @@ class ApiClient {
       }
     }
     throw AppException(response.statusCode, message);
+  }
+
+
+  // ---------- Reconocimiento de voz Vosk ----------
+
+  Future<Map<String, dynamic>> transcribeAudio(
+    List<int> audio,
+  ) async {
+    final data = await _request(
+      'POST',
+      '/api/voice/transcribe',
+      rawBody: audio,
+      headers: {
+        'Content-Type': 'audio/wav',
+      },
+      timeoutSeconds: 35,
+    );
+
+    return (data as Map).cast<String, dynamic>();
   }
 
   // ---------- Health / auth ----------

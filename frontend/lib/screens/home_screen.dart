@@ -14,6 +14,7 @@ import 'package:tikepay/providers/sales_provider.dart';
 import 'package:tikepay/providers/session_provider.dart';
 import 'package:tikepay/screens/payment_screen.dart';
 import 'package:tikepay/services/voice_service.dart';
+import 'package:tikepay/services/vosk_voice_service.dart';
 import 'package:tikepay/widgets/cart_item_tile.dart';
 import 'package:tikepay/widgets/connectivity_chip.dart';
 import 'package:tikepay/widgets/product_card.dart';
@@ -27,6 +28,10 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final VoiceRecognitionService _voice = VoiceRecognitionService();
+  final VoskVoiceService _vosk = VoskVoiceService();
+  Timer? _voskTimer;
+  bool _voskRecording = false;
+  bool _voskBusy = false;
   final TextEditingController _searchController = TextEditingController();
   bool _listening = false;
   bool _startingVoice = false;
@@ -46,6 +51,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _voskTimer?.cancel();
+    unawaited(_vosk.dispose());
     _searchController.dispose();
     unawaited(_voice.cancel());
     super.dispose();
@@ -83,6 +90,143 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Iniciar o detener el reconocimiento de voz propio.
+  Future<void> _toggleVosk() async {
+    if (_voskBusy || _startingVoice || _listening) return;
+
+    if (_voskRecording) {
+      await _finishVosk();
+      return;
+    }
+
+    setState(() {
+      _voskBusy = true;
+      _voiceError = null;
+      _lastFeedback = null;
+      _transcript = '';
+    });
+
+    try {
+      await _vosk.start();
+
+      if (!mounted) return;
+
+      setState(() {
+        _voskRecording = true;
+      });
+
+      _voskTimer?.cancel();
+
+      _voskTimer = Timer(
+        const Duration(seconds: 18),
+        () => unawaited(_finishVosk()),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _voiceError = 'No se pudo grabar: $error';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _voskBusy = false);
+      }
+    }
+  }
+
+  // Enviar el audio al VPS utilizando la sesion actual.
+  Future<void> _finishVosk() async {
+    if (!_voskRecording || _voskBusy) return;
+
+    _voskTimer?.cancel();
+
+    final api = context.read<SessionProvider>().api;
+
+    setState(() {
+      _voskRecording = false;
+      _voskBusy = true;
+    });
+
+    try {
+      final audio = await _vosk.stop();
+
+      if (!mounted) return;
+
+      final resultado = await api.transcribeAudio(audio);
+
+      if (!mounted) return;
+
+      final texto = (resultado['text'] as String? ?? '').trim();
+
+      if (texto.isEmpty) {
+        setState(() {
+          _voiceError = 'No se reconoció la orden. Intenta nuevamente.';
+        });
+        return;
+      }
+
+      setState(() => _transcript = texto);
+
+      await _reviewVoskOrder(texto);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _voiceError = 'No se pudo transcribir: $error';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _voskBusy = false);
+      }
+    }
+  }
+
+  // Revisar el texto antes de modificar el ticket.
+  Future<void> _reviewVoskOrder(String texto) async {
+    final controller = TextEditingController(text: texto);
+
+    String? orden;
+
+    try {
+      orden = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Revisar orden reconocida'),
+          content: TextField(
+            controller: controller,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Orden reconocida',
+              helperText: 'Puedes corregir el texto.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('Aplicar orden'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+
+    if (!mounted || orden == null || orden.isEmpty) return;
+
+    setState(() {
+      _transcript = orden!;
+      _processedFinal = true;
+    });
+
+    await _applyTranscript(orden);
+  }
+
   Future<void> _toggleListening() async {
     if (_listening) {
       await _voice.stop();
@@ -105,7 +249,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!result.available) {
       setState(() {
         _startingVoice = false;
-        _voiceError = result.message ??
+        _voiceError =
+            result.message ??
             'El reconocimiento de voz no está disponible aquí. '
                 'Puedes usar “Escribir orden” o agregar productos manualmente.';
       });
@@ -120,8 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _startingVoice = false;
       _listening = started;
       if (!started && _voiceError == null) {
-        _voiceError =
-            'No se pudo iniciar el micrófono. Revisa el permiso de voz o usa “Escribir orden”.';
+        _voiceError = 'No se pudo iniciar el micrófono. Revisa el permiso de voz o usa “Escribir orden”.';
       }
     });
   }
@@ -213,7 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final feedback = pos.applyVoiceResult(result);
     final lines = <String>[...feedback.messages, ...result.warnings];
     setState(() {
-      _lastFeedback = lines.isEmpty ? 'No se detectaron cambios.' : lines.join(' · ');
+      _lastFeedback = lines.isEmpty
+          ? 'No se detectaron cambios.'
+          : lines.join(' · ');
     });
     if (feedback.unknownActions.isNotEmpty) {
       await _resolveUnknowns(feedback.unknownActions);
@@ -224,7 +370,11 @@ class _HomeScreenState extends State<HomeScreen> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          icon: const Icon(Icons.calculate_outlined, color: TikeColors.emerald, size: 32),
+          icon: const Icon(
+            Icons.calculate_outlined,
+            color: TikeColors.emerald,
+            size: 32,
+          ),
           title: const Text('Total de la venta'),
           content: Text(
             total,
@@ -282,10 +432,10 @@ class _HomeScreenState extends State<HomeScreen> {
         );
         if (chosen != null && mounted) {
           context.read<PosProvider>().addProduct(
-                chosen,
-                quantity: action.quantity,
-                unitPriceCents: action.explicitUnitPriceCents,
-              );
+            chosen,
+            quantity: action.quantity,
+            unitPriceCents: action.explicitUnitPriceCents,
+          );
         }
       } else {
         await _askFreeConcept(action);
@@ -318,7 +468,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: priceController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Precio unitario (\$)',
                   prefixIcon: const Icon(Icons.attach_money_rounded),
@@ -344,10 +496,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ? 'Concepto libre'
                     : '${term[0].toUpperCase()}${term.substring(1)}';
                 context.read<PosProvider>().addFreeConcept(
-                      name,
-                      cents,
-                      quantity: action.quantity,
-                    );
+                  name,
+                  cents,
+                  quantity: action.quantity,
+                );
                 Navigator.of(dialogContext).pop(true);
               },
               child: const Text('Agregar'),
@@ -387,7 +539,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: priceController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Precio (\$)',
                   prefixIcon: const Icon(Icons.attach_money_rounded),
@@ -446,15 +600,13 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     );
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PaymentScreen()),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PaymentScreen()));
   }
 
   void _openActivePayment() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PaymentScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PaymentScreen()));
   }
 
   @override
@@ -516,7 +668,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (session.isMockProvider) ...[
                         const SizedBox(height: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(999),
@@ -630,7 +785,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ? 'Sin resultados para “${pos.search}”.'
                                         : 'No hay productos en tu catálogo.'),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 13, color: TikeColors.slate),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: TikeColors.slate,
+                                ),
                               ),
                               if (catalog.error != null)
                                 TextButton(
@@ -647,18 +805,19 @@ class _HomeScreenState extends State<HomeScreen> {
                           final columns = constraints.maxWidth >= 720
                               ? 4
                               : constraints.maxWidth >= 480
-                                  ? 3
-                                  : 2;
+                              ? 3
+                              : 2;
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: products.length,
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: columns,
-                              mainAxisExtent: 112,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  mainAxisExtent: 112,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                ),
                             itemBuilder: (context, index) {
                               final product = products[index];
                               return ProductCard(
@@ -684,7 +843,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildVoiceCard() {
-    final listening = _listening || _startingVoice;
+    final listening = _listening || _startingVoice || _voskRecording;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -708,7 +867,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             children: [
               GestureDetector(
-                onTap: _toggleListening,
+                onTap: _toggleVosk,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   width: 62,
@@ -722,8 +881,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: (listening ? TikeColors.warning : TikeColors.emerald)
-                            .withValues(alpha: 0.45),
+                        color:
+                            (listening
+                                    ? TikeColors.warning
+                                    : TikeColors.emerald)
+                                .withValues(alpha: 0.45),
                         blurRadius: listening ? 22 : 12,
                         spreadRadius: listening ? 2 : 0,
                       ),
@@ -742,7 +904,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      listening ? 'Escuchando…' : 'Dicta tu venta',
+                      _voskBusy
+                          ? 'Procesando voz…'
+                          : listening
+                          ? 'Escuchando…'
+                          : 'Dicta tu venta',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 17,
@@ -754,7 +920,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       listening
                           ? 'Habla en español. Ej. “dos cafés y tres conchas”.'
                           : 'Toca el micrófono, escribe tu orden o prueba un ejemplo.',
-                      style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.35),
+                      style: const TextStyle(
+                        color: Color(0xFFCBD5E1),
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ),
@@ -772,7 +942,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.graphic_eq_rounded, color: TikeColors.emerald, size: 18),
+                  const Icon(
+                    Icons.graphic_eq_rounded,
+                    color: TikeColors.emerald,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -792,11 +966,17 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 color: TikeColors.emerald.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: TikeColors.emerald.withValues(alpha: 0.35)),
+                border: Border.all(
+                  color: TikeColors.emerald.withValues(alpha: 0.35),
+                ),
               ),
               child: Text(
                 _lastFeedback!,
-                style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 12, height: 1.35),
+                style: const TextStyle(
+                  color: Color(0xFFD1FAE5),
+                  fontSize: 12,
+                  height: 1.35,
+                ),
               ),
             ),
           ],
@@ -811,7 +991,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: Text(
                 _voiceError!,
-                style: const TextStyle(color: Color(0xFFFECACA), fontSize: 12, height: 1.35),
+                style: const TextStyle(
+                  color: Color(0xFFFECACA),
+                  fontSize: 12,
+                  height: 1.35,
+                ),
               ),
             ),
           ],
@@ -822,24 +1006,52 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton.icon(
-                onPressed: _startingVoice ? null : _useExample,
+                onPressed: (_startingVoice || _voskBusy || _voskRecording)
+                    ? null
+                    : _useExample,
                 style: TextButton.styleFrom(
                   foregroundColor: TikeColors.emerald,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-                label: const Text('Probar ejemplo', style: TextStyle(fontSize: 12)),
+                label: const Text(
+                  'Probar ejemplo',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
               TextButton.icon(
                 key: const Key('typed_order_button'),
-                onPressed: _startingVoice ? null : _openTypedOrderDialog,
+                onPressed: (_startingVoice || _voskBusy || _voskRecording)
+                    ? null
+                    : _openTypedOrderDialog,
                 style: TextButton.styleFrom(
                   foregroundColor: const Color(0xFFD1FAE5),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 icon: const Icon(Icons.keyboard_alt_outlined, size: 16),
-                label: const Text('Escribir orden', style: TextStyle(fontSize: 12)),
+                label: const Text(
+                  'Escribir orden',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
+              TextButton.icon(
+                onPressed: (_voskBusy || _voskRecording || _startingVoice)
+                    ? null
+                    : _toggleListening,
+                icon: const Icon(Icons.mic_none, size: 16),
+                label: const Text('Voz nativa'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFD1FAE5),
+                ),
+              ),
+              if (_voskRecording)
+                TextButton(
+                  onPressed: _finishVosk,
+                  child: const Text(
+                    'Terminar grabación',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
               if (_listening)
                 TextButton(
                   onPressed: _toggleListening,
@@ -875,7 +1087,9 @@ class _HomeScreenState extends State<HomeScreen> {
               labelStyle: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: pos.selectedCategory == null ? TikeColors.darkEmerald : TikeColors.navy,
+                color: pos.selectedCategory == null
+                    ? TikeColors.darkEmerald
+                    : TikeColors.navy,
               ),
               showCheckmark: false,
             ),
@@ -914,16 +1128,27 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.receipt_long_rounded, size: 20, color: TikeColors.navy),
+                const Icon(
+                  Icons.receipt_long_rounded,
+                  size: 20,
+                  color: TikeColors.navy,
+                ),
                 const SizedBox(width: 8),
                 const Text(
                   'Nota digital',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: TikeColors.navy),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: TikeColors.navy,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 if (!pos.isEmpty)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFD1FAE5),
                       borderRadius: BorderRadius.circular(999),
@@ -945,7 +1170,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
-                  label: const Text('Concepto libre', style: TextStyle(fontSize: 12)),
+                  label: const Text(
+                    'Concepto libre',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
                 const SizedBox(width: 6),
               ],
@@ -955,11 +1183,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: EdgeInsets.fromLTRB(0, 10, 8, 8),
                 child: Column(
                   children: [
-                    Icon(Icons.edit_note_rounded, size: 38, color: Color(0xFFCBD5E1)),
+                    Icon(
+                      Icons.edit_note_rounded,
+                      size: 38,
+                      color: Color(0xFFCBD5E1),
+                    ),
                     SizedBox(height: 6),
                     Text(
                       'Tu nota está vacía.',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: TikeColors.navy),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: TikeColors.navy,
+                      ),
                     ),
                     SizedBox(height: 2),
                     Text(
@@ -998,7 +1234,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     const Text(
                       'Total de la nota',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: TikeColors.slate),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: TikeColors.slate,
+                      ),
                     ),
                     const Spacer(),
                     Text(
@@ -1044,7 +1284,11 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const Text(
                   'Total',
-                  style: TextStyle(fontSize: 11, color: TikeColors.slate, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: TikeColors.slate,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 Text(
                   formatCents(pos.totalCents),
@@ -1063,9 +1307,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 key: const Key('charge_button'),
                 onPressed: disabled ? null : _startCheckout,
                 icon: Icon(
-                  checkout.isActive ? Icons.hourglass_top_rounded : Icons.qr_code_2_rounded,
+                  checkout.isActive
+                      ? Icons.hourglass_top_rounded
+                      : Icons.qr_code_2_rounded,
                 ),
-                label: Text(checkout.isActive ? 'Cobro en curso' : 'Cobrar CoDi'),
+                label: Text(
+                  checkout.isActive ? 'Cobro en curso' : 'Cobrar CoDi',
+                ),
               ),
             ),
           ],
