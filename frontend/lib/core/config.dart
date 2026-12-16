@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Runtime configuration.
 ///
 /// The backend URL can be provided at build time:
@@ -15,13 +13,11 @@ class AppConfig {
   static const String slogan = 'Dicta, suma y cobra.';
 
   static String get defaultBackendUrl {
-    if (buildBackendUrl.isNotEmpty) return buildBackendUrl;
-    if (kIsWeb) return 'http://localhost:8000';
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      // Android emulator alias for the host machine.
-      return 'http://10.0.2.2:8000';
+    if (buildBackendUrl.isNotEmpty) {
+      return normalizeBackendUrl(buildBackendUrl);
     }
-    return 'http://localhost:8000';
+
+    return 'https://tikepay.ssjcro.fun';
   }
 
   static String normalizeBackendUrl(String input) {
