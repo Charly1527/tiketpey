@@ -40,3 +40,6 @@ frontend/ios/Pods/
 # OS
 .DS_Store
 Thumbs.db
+
+# Pruebas financieras privadas
+/backend/pruebas_reales/
