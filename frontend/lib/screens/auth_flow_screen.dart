@@ -126,7 +126,7 @@ class _AuthFlowScreenState extends State<AuthFlowScreen> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'URL del backend',
-                hintText: 'https://api.tu-dominio.mx',
+                hintText: 'https://tikepay.ssjcro.fun/',
                 prefixIcon: Icon(Icons.cloud_outlined),
               ),
             ),
