@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tikepay/models/cart_item.dart';
 import 'package:tikepay/models/dashboard.dart';
 import 'package:tikepay/models/sale.dart';
-import 'package:tikepay/models/user.dart';
 import 'package:tikepay/providers/checkout_provider.dart';
 import 'package:tikepay/repositories/sales_repository.dart';
 import 'package:tikepay/services/api_client.dart';
