@@ -11,11 +11,11 @@ Prototipo funcional de punto de venta móvil para micro y pequeños comercios de
 | Componente | Código generado | Ejecutado en este entorno | Verificado |
 |---|---|---|---|
 | Backend FastAPI + SQLAlchemy + Alembic | ✅ | ✅ `pytest`: **30 passed** | ✅ |
-| Frontend Flutter (Android/Web) | ✅ | ✅ `flutter analyze`: sin issues · `flutter test`: **44 passed** | ✅ |
+| Frontend Flutter (Android/Web) | ✅ | ✅ `flutter analyze`: sin issues · `flutter test`: **52 passed** | ✅ |
 | Flujo HTTP completo (registro → venta → QR → pago → dashboard → comprobante) | ✅ | ✅ uvicorn + curl con `PEY_MOCK=true` | ✅ |
 | Build web de Flutter | ✅ | ✅ `flutter build web --release` | ✅ artefacto `frontend/build/web` |
 | Docker / Docker Compose | ✅ | ❌ Docker no estaba instalado en este entorno | ⚠️ No ejecutado aquí |
-| Cliente Pey real | ✅ contra `docs.pey.mx/openapi.json` | ✅ pruebas unitarias con `httpx.MockTransport` | ❌ **No se probó con API Key ni transferencia real en esta sesión** |
+| Cliente Pey real | ✅ contra `docs.pey.mx/openapi.json` | ✅ pruebas unitarias con `httpx.MockTransport` + llamada real de autenticación (`GET /transaction/api-key` → 200) | ⚠️ La API Key de pruebas autenticó, pero Pey rechazó `POST /codi/qr` ($0.01) con `400 INVALID_STATE: API key does not have CoDi enabled`; falta habilitar CoDi y ejecutar la prueba real opt-in |
 | Transferencia bancaria real | — | ❌ No autorizada / sin credenciales | ❌ Pendiente de prueba controlada |
 | APK Android | ✅ configuración Android + CI | ❌ Falló el build local por incompatibilidad del entorno (Java 27 / Gradle / Android SDK 36) | ⚠️ Compilar con Android Studio o GitHub Actions (ver CI) |
 
@@ -33,6 +33,7 @@ El modo `PEY_MOCK=true` es un proveedor simulado **explícitamente aislado** par
   - “¿Cuánto es el total?” / “Cambia la cantidad de cafés a tres.”
   - Números escritos y hablados (hasta miles), acentos, singular/plural, sinónimos, coincidencia difusa para errores de dictado, detección de productos desconocidos y confirmación de ambigüedades.
   - La voz **nunca** confirma pagos ni ejecuta transferencias.
+  - Si el dispositivo no tiene motor de voz (emulador sin Google, navegador sin soporte o HTTP fuera de localhost), la app explica el motivo real y ofrece **“Escribir orden”** como alternativa con el mismo intérprete de reglas.
 - **Cobro CoDi real vía Pey** (cuando `PEY_MOCK=false` y hay API Key):
   - `POST /codi/qr` con `amount`, `concept` (≤40), `expiration` (600 s), `numRef` numérico de 7 dígitos y `generateImage:false`.
   - Render del `qrString` con `qr_flutter`, referencia visible, vigencia con cuenta regresiva, indicador de espera e instrucciones.
@@ -110,7 +111,7 @@ tikepay/
 │   │   ├── screens/         AuthFlow, Shell, Home (POS), Payment, Sales, Products, Settings
 │   │   ├── widgets/         ProductCard, CartItemTile, StatusBadge, MetricCard…
 │   │   └── theme/           (tema en core/theme.dart)
-│   ├── test/                44 pruebas (voice, money, pos, checkout, widget)
+│   ├── test/                52 pruebas (voice, money, voice_service, pos, checkout, widget)
 │   ├── android/             Permisos micrófono/red, network security config
 │   ├── web/
 │   └── pubspec.yaml
@@ -258,13 +259,17 @@ Todos los endpoints de negocio requieren `Authorization: Bearer <JWT>` y filtran
 # Backend (30 pruebas) — usan SQLite temporal y MockPeyClient aislado
 cd backend && .venv/bin/python -m pytest -q
 
-# Frontend (44 pruebas)
+# Prueba real opt-in de Pey ($0.01 MXN, solo crea QR y consulta; sin transferencias)
+# Requiere una API Key con CoDi habilitado. No se ejecuta por defecto.
+cd backend && PEY_REAL_TEST=1 PEY_API_KEY='...' .venv/bin/python -m pytest tests/test_pey_real_integration.py -s
+
+# Frontend (52 pruebas)
 cd frontend && flutter analyze && flutter test
 ```
 
-Cobertura de pruebas backend: auth/hash Argon2, aislamiento entre comercios, CRUD de productos, validación de precios en servidor, conceptos libres, flujo completo de pago con mock, idempotencia, pagos `PENDING`, importe/moneda incorrectos → `review`, pagos múltiples, pagos tardíos, expiración, transacción duplicada, error del proveedor al crear QR, endpoint de simulación deshabilitado sin mock, dashboard (solo pagos confirmados), filtros de historial, webhook con firma válida/inválida/expirada/duplicada/monto incorrecto, rate limiting y cliente HTTP Pey con `httpx.MockTransport` (payload, paginación, errores, sin API key no se envía la petición).
+Cobertura de pruebas backend: auth/hash Argon2, aislamiento entre comercios, CRUD de productos, validación de precios en servidor, conceptos libres, flujo completo de pago con mock, idempotencia, pagos `PENDING`, importe/moneda incorrectos → `review`, pagos múltiples, pagos tardíos, expiración, transacción duplicada, error del proveedor al crear QR, endpoint de simulación deshabilitado sin mock, dashboard (solo pagos confirmados), filtros de historial, webhook con firma válida/inválida/expirada/duplicada/monto incorrecto, rate limiting y cliente HTTP Pey con `httpx.MockTransport` (payload, paginación, errores, sin API key no se envía la petición). Además existe `tests/test_pey_real_integration.py`, una prueba real **opt-in** (omitida por defecto) que crea un QR de $0.01 MXN y consulta sus transacciones cuando `PEY_REAL_TEST=1` y `PEY_API_KEY` están definidos; no realiza pagos.
 
-Cobertura frontend: parser de voz (20 casos), dinero en centavos, carrito y persistencia de borrador, aplicación de acciones de voz, CheckoutProvider (feliz, fallos, reintentos, cancelación, polling con `fake_async`, revisión, simulación) y prueba de widget del flujo de autenticación.
+Cobertura frontend: parser de voz (20 casos), diagnóstico de voz (`VoiceRecognitionService` web/Android/permisos/errores), dinero en centavos, carrito y persistencia de borrador, aplicación de acciones de voz, CheckoutProvider (feliz, fallos, reintentos, cancelación, polling con `fake_async`, revisión, simulación) y prueba de widget del flujo de autenticación.
 
 **Pruebas simuladas vs. reales**: todo lo anterior usa SQLite temporal y `MockPeyClient`/`httpx.MockTransport`. No se ejecutó ninguna transferencia bancaria real. La verificación con Pey producción requiere API Key y autorización explícita.
 
@@ -329,7 +334,7 @@ Porcentajes estimados al cierre de este bloque. Se distingue entre código gener
 | Frontend | 85% | Pantallas y flujos completos; APK sin compilar en este entorno |
 | Backend | 95% | API completa; 30 pruebas pasando |
 | Punto de venta | 95% | POS, carrito, productos, conceptos libres, borradores |
-| Reconocimiento de voz | 80% | Parser de reglas probado (20 tests) + integración `speech_to_text`; no probado con micrófono físico aquí |
+| Reconocimiento de voz | 80% | Parser de reglas (20 tests), diagnóstico de disponibilidad y fallback “Escribir orden” (8 tests); integración `speech_to_text` no probada con micrófono físico aquí |
 | Integración Pey | 75% | Cliente real implementado contra OpenAPI + tests con transporte simulado; falta prueba con API Key real |
 | Confirmación bancaria | 60% | Reconciliación, webhook y reglas de revisión probados con mock; transferencia real pendiente |
 | Persistencia | 90% | SQLite + migraciones + caché local; PostgreSQL soportado por URL |

@@ -97,16 +97,17 @@ class _HomeScreenState extends State<HomeScreen> {
       _transcript = '';
       _processedFinal = false;
     });
-    final available = await _voice.initialize(
+    final result = await _voice.initialize(
       onError: _onVoiceError,
       onStatus: _onVoiceStatus,
     );
     if (!mounted) return;
-    if (!available) {
+    if (!result.available) {
       setState(() {
         _startingVoice = false;
-        _voiceError =
-            'El reconocimiento de voz no está disponible aquí. Puedes agregar productos manualmente o usar “Probar ejemplo”.';
+        _voiceError = result.message ??
+            'El reconocimiento de voz no está disponible aquí. '
+                'Puedes usar “Escribir orden” o agregar productos manualmente.';
       });
       return;
     }
@@ -118,10 +119,71 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _startingVoice = false;
       _listening = started;
-      if (!started) {
-        _voiceError = 'No se pudo iniciar el micrófono. Revisa el permiso de voz.';
+      if (!started && _voiceError == null) {
+        _voiceError =
+            'No se pudo iniciar el micrófono. Revisa el permiso de voz o usa “Escribir orden”.';
       }
     });
+  }
+
+  Future<void> _openTypedOrderDialog() async {
+    final controller = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Escribir orden'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Escribe tu venta en español, igual que si la dictaras. Se interpreta con el mismo motor de reglas.',
+              style: TextStyle(fontSize: 13, color: TikeColors.slate),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('typed_order_input'),
+              controller: controller,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+              decoration: const InputDecoration(
+                hintText: 'Dos cafés, tres conchas y un agua',
+                prefixIcon: Icon(Icons.keyboard_alt_outlined),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            key: const Key('typed_order_apply'),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(110, 44)),
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Aplicar'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final phrase = text?.trim() ?? '';
+    if (!mounted || phrase.isEmpty) return;
+    if (_listening) {
+      await _voice.cancel();
+      if (!mounted) return;
+      setState(() => _listening = false);
+    }
+    setState(() {
+      _transcript = phrase;
+      _voiceError = null;
+      _lastFeedback = null;
+      _processedFinal = true;
+    });
+    await _applyTranscript(phrase);
   }
 
   Future<void> _useExample() async {
@@ -691,7 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       listening
                           ? 'Habla en español. Ej. “dos cafés y tres conchas”.'
-                          : 'Toca el micrófono o prueba una frase de ejemplo.',
+                          : 'Toca el micrófono, escribe tu orden o prueba un ejemplo.',
                       style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, height: 1.35),
                     ),
                   ],
@@ -754,7 +816,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
           const SizedBox(height: 6),
-          Row(
+          Wrap(
+            spacing: 2,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton.icon(
                 onPressed: _startingVoice ? null : _useExample,
@@ -765,7 +830,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.auto_awesome_outlined, size: 16),
                 label: const Text('Probar ejemplo', style: TextStyle(fontSize: 12)),
               ),
-              const Spacer(),
+              TextButton.icon(
+                key: const Key('typed_order_button'),
+                onPressed: _startingVoice ? null : _openTypedOrderDialog,
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFD1FAE5),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: const Icon(Icons.keyboard_alt_outlined, size: 16),
+                label: const Text('Escribir orden', style: TextStyle(fontSize: 12)),
+              ),
               if (_listening)
                 TextButton(
                   onPressed: _toggleListening,

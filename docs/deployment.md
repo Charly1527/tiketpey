@@ -107,6 +107,16 @@ Alternativa sin Caddy: cualquier PaaS que provea HTTPS (Render, Railway, Fly.io,
 4. Verifica en logs del backend los eventos `qr_created`, `payment_confirmed`, `payment_review` y `reconcile_error` (tabla `payment_events`).
 5. Si activas webhook, este acelera la confirmación pero el polling de 5 s sigue funcionando como respaldo.
 
+### Verificación real opt-in ($0.01 MXN)
+
+```bash
+cd backend
+PEY_REAL_TEST=1 PEY_API_KEY='<api key con CoDi habilitado>' \
+  .venv/bin/python -m pytest tests/test_pey_real_integration.py -s
+```
+
+Solo crea un QR de $0.01 MXN y consulta `GET /transaction/codi/qr/{id}`; **no realiza transferencias**. Si Pey responde `INVALID_STATE: API key does not have CoDi enabled`, habilita CoDi para esa API Key en el portal de Pey (o usa otra key con CoDi activo). No guardes la API Key en archivos versionados.
+
 No se ejecutó una transferencia real durante la construcción del prototipo. Trátese como paso pendiente con autorización explícita.
 
 ## 6. Compilación Flutter
@@ -177,3 +187,5 @@ Para descargar el APK: GitHub → Actions → ejecución → Artifacts. No se af
 | Webhook 401 | Secreto incorrecto, timestamp fuera de ±5 min o firma inválida | Copia el secreto `whsec_...` exacto y sincroniza reloj del servidor |
 | Build Android falla por Java/Gradle | JDK 27 incompatible con Gradle del template | Usa JDK 17 (`JAVA_HOME`), o compila con el workflow de CI |
 | `flutter build web` avisa sobre WASM | `flutter_secure_storage_web` usa APIs legacy | Es solo advertencia; el build JS estándar se genera correctamente |
+| “Reconocimiento de voz no disponible” en Web | Navegador sin SpeechRecognition (Firefox) o página servida por HTTP en una IP de LAN | Usa Chrome/Edge y abre la app en `https://…` o `http://localhost:…`; o usa “Escribir orden” |
+| “Reconocimiento de voz no disponible” en Android | Emulador sin servicios de voz de Google, permiso denegado o manifiesto viejo | Usa una imagen de emulador con Google Play, activa “Servicios de voz de Google”, concede permiso de micrófono y reinstala la app si cambió el manifiesto; o usa “Escribir orden” |
