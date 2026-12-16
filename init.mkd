@@ -1,0 +1,872 @@
+# TIKEPAY
+
+## 1. Rol y misión
+
+Actúa como un equipo senior de ingeniería de software especializado en desarrollo móvil, inteligencia artificial, Fintech, ciberseguridad, arquitectura de software, diseño UX/UI, bases de datos y DevOps.
+
+Tu misión es diseñar y desarrollar desde cero una aplicación móvil completamente funcional llamada **TikePay**, destinada a competir en el Hackatón México 2026.
+
+Debes generar un producto tecnológico real, no una maqueta, una landing page ni una simulación de un sistema de pagos.
+
+Trabaja de manera autónoma en las decisiones técnicas que no requieran autorización financiera o acceso a información sensible.
+
+## 2. Identidad del producto
+
+- **Nombre:** TikePay.
+- **Eslogan:** Dicta, suma y cobra.
+- **Sector:** Fintech y digitalización comercial.
+- **País:** México.
+- **Idioma:** Español de México.
+- **Moneda:** MXN.
+- **Plataforma prioritaria:** Android.
+- **Público objetivo:** Micro y pequeños comercios mexicanos.
+
+TikePay transforma la tradicional nota de papel en un punto de venta inteligente que permite registrar productos mediante voz, calcular automáticamente una cuenta y cobrar mediante CoDi utilizando la API oficial de Pey.
+
+## 3. Problemática
+
+Muchos pequeños comerciantes mexicanos continúan registrando sus ventas mediante notas de papel, calculadoras o cálculos mentales.
+
+Esto puede generar errores, demoras, registros incompletos, dificultades administrativas y barreras para adoptar pagos digitales.
+
+TikePay busca facilitar la digitalización de:
+
+- Taquerías.
+- Cafeterías.
+- Fondas.
+- Tiendas de abarrotes.
+- Mercados.
+- Negocios familiares.
+- Comerciantes independientes.
+- Pequeños restaurantes.
+
+La solución debe ser accesible para personas sin conocimientos tecnológicos especializados.
+
+## 4. Concepto central
+
+Toda la experiencia debe girar alrededor de tres acciones:
+
+### DICTA
+
+El comerciante registra una venta utilizando su voz o seleccionando productos manualmente.
+
+### SUMA
+
+TikePay interpreta los productos, cantidades y precios, construye una nota digital y calcula automáticamente el importe.
+
+### COBRA
+
+TikePay genera un código QR CoDi real mediante Pey y verifica el estado de la transferencia.
+
+La aplicación debe reducir al mínimo las interacciones necesarias para completar una venta.
+
+## 5. Arquitectura tecnológica
+
+Desarrollar una arquitectura portable, independiente del sistema operativo y del equipo del desarrollador.
+
+### Frontend
+
+- Flutter.
+- Dart.
+- Material Design 3.
+- Arquitectura modular.
+- Diseño responsive.
+- Compatibilidad prioritaria con Android.
+- Compatibilidad web adicional cuando sea técnicamente viable.
+
+### Backend
+
+- Python.
+- FastAPI.
+- Pydantic.
+- HTTPX.
+- SQLAlchemy.
+- Uvicorn.
+- Pytest.
+
+### Base de datos
+
+- SQLite para almacenamiento local.
+- SQLite o PostgreSQL para persistencia del backend, según el entorno de despliegue.
+- Migraciones y modelos correctamente definidos.
+
+### Infraestructura
+
+- Docker.
+- Docker Compose.
+- Variables de entorno.
+- HTTPS.
+- API REST.
+- Configuración portable para servicios de alojamiento externos.
+
+No depender de rutas absolutas, archivos locales preexistentes, instalaciones específicas, servidores privados ni repositorios anteriores.
+
+No sustituir Flutter por React u otra tecnología sin justificarlo y solicitar autorización.
+
+## 6. Estructura del proyecto
+
+Generar todos los archivos necesarios para una estructura profesional:
+
+```text
+tikepay/
+├── frontend/
+│   ├── android/
+│   ├── lib/
+│   │   ├── main.dart
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── services/
+│   │   ├── repositories/
+│   │   ├── providers/
+│   │   ├── screens/
+│   │   ├── widgets/
+│   │   └── theme/
+│   ├── assets/
+│   ├── test/
+│   └── pubspec.yaml
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── routers/
+│   │   ├── services/
+│   │   └── database/
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .env.example
+├── docs/
+├── docker-compose.yml
+├── .gitignore
+└── README.md
+```
+
+La estructura puede optimizarse si existe una alternativa más eficiente, pero debe mantenerse organizada y escalable.
+
+## 7. Módulos principales
+
+Desarrollar los siguientes módulos completamente integrados:
+
+1. Bienvenida y configuración inicial.
+2. Autenticación.
+3. Punto de venta inteligente.
+4. Reconocimiento de voz.
+5. Nota digital.
+6. Gestión de productos.
+7. Cobros CoDi mediante Pey.
+8. Confirmación bancaria.
+9. Historial de ventas.
+10. Dashboard del comerciante.
+11. Comprobantes digitales.
+12. Configuración del negocio.
+13. Almacenamiento local.
+14. Seguridad y reconciliación financiera.
+
+Priorizar los módulos esenciales para el hackatón antes de agregar funcionalidades secundarias.
+
+## 8. Punto de venta inteligente
+
+Crear una pantalla principal diseñada para registrar ventas rápidamente.
+
+Debe contener:
+
+- Catálogo rápido de productos.
+- Categorías.
+- Buscador.
+- Productos frecuentes.
+- Botón destacado de micrófono.
+- Registro de conceptos libres.
+- Nota digital.
+- Controles de cantidades.
+- Eliminación de productos.
+- Precios unitarios.
+- Subtotales.
+- Total de la venta.
+- Botón de cobro CoDi.
+
+### Catálogo inicial
+
+| Producto | Precio MXN |
+|---|---:|
+| Café | $25.00 |
+| Concha | $15.00 |
+| Agua | $20.00 |
+| Taco | $18.00 |
+| Torta | $45.00 |
+| Refresco | $25.00 |
+| Flauta | $20.00 |
+| Quesadilla | $30.00 |
+| Hamburguesa | $65.00 |
+
+El catálogo inicial es únicamente demostrativo. Debe poder modificarse desde la aplicación.
+
+Todos los importes monetarios deben almacenarse internamente mediante centavos enteros.
+
+## 9. Reconocimiento de voz inteligente
+
+Este es uno de los principales diferenciadores competitivos de TikePay.
+
+Implementar reconocimiento de voz real en español de México, utilizando una solución compatible con Flutter y Android.
+
+Evaluar el paquete `speech_to_text` o una alternativa compatible y mantenida.
+
+El comerciante debe poder decir:
+
+> Dos cafés, tres conchas y un agua.
+
+TikePay debe interpretar:
+
+| Producto | Cantidad | Subtotal |
+|---|---:|---:|
+| Café | 2 | $50.00 |
+| Concha | 3 | $45.00 |
+| Agua | 1 | $20.00 |
+| Total | | $115.00 |
+
+También debe comprender expresiones como:
+
+- Agrega cinco tacos.
+- Quita una torta.
+- Dos refrescos y tres quesadillas.
+- Agrega una flauta de veinte pesos.
+- Agrega un concepto de cincuenta pesos.
+- ¿Cuánto es el total?
+- Cambia la cantidad de cafés a tres.
+
+### Requisitos técnicos
+
+- Reconocimiento de números escritos y hablados.
+- Normalización de acentos.
+- Singular y plural.
+- Identificación de múltiples productos.
+- Reconocimiento de sinónimos.
+- Coincidencia con el catálogo.
+- Identificación de productos desconocidos.
+- Confirmación de interpretaciones ambiguas.
+- Corrección manual.
+- Manejo de permisos de micrófono.
+- Indicador visual de escucha.
+- Transcripción visible.
+
+Implementar inicialmente un motor de interpretación mediante reglas lingüísticas y coincidencias con el catálogo.
+
+No depender obligatoriamente de una API de inteligencia artificial de pago.
+
+Si se incorpora un modelo de lenguaje, debe utilizarse exclusivamente para interpretar instrucciones estructuradas y nunca para autorizar pagos autónomamente.
+
+El reconocimiento de voz no debe ejecutar transferencias ni confirmar cobros por sí mismo.
+
+## 10. Integración real con Pey
+
+La integración con Pey es obligatoria.
+
+No utilizar códigos QR ficticios, enlaces genéricos ni simulaciones como sustituto de la integración real.
+
+Consultar la documentación oficial:
+
+- https://docs.pey.mx/
+- https://docs.pey.mx/docs/api/create-qr/
+- https://docs.pey.mx/docs/api/codi-api/
+
+Si no tienes acceso a la documentación, solicita únicamente los fragmentos necesarios y no inventes endpoints, campos o comportamientos.
+
+### Credenciales
+
+Configurar mediante variables de entorno:
+
+```env
+PEY_API_KEY=
+PEY_BASE_URL=https://api.pey.mx
+DATABASE_URL=
+JWT_SECRET=
+APP_ENV=development
+```
+
+La API Key será proporcionada posteriormente por el desarrollador mediante el gestor de secretos del entorno.
+
+Nunca incluir la clave dentro de Flutter, archivos públicos, repositorios, respuestas HTTP o registros de aplicación.
+
+### Generación de QR CoDi
+
+Endpoint previamente comprobado mediante solicitudes reales:
+
+```http
+POST https://api.pey.mx/codi/qr
+```
+
+Encabezados:
+
+```http
+Authorization: Bearer API_KEY
+Accept: application/json
+Content-Type: application/json
+```
+
+Ejemplo de solicitud previamente verificada:
+
+```json
+{
+  "amount": 0.01,
+  "concept": "Cobro TikePay",
+  "expiration": 600,
+  "numRef": "1",
+  "generateImage": false
+}
+```
+
+La respuesta HTTP 201 devuelve, entre otros posibles campos, `id` y `qrString`.
+
+La referencia fija del ejemplo es únicamente demostrativa. Generar referencias adecuadas para cada venta respetando las restricciones oficiales de Pey.
+
+### Consulta de transacciones
+
+Endpoint previamente verificado:
+
+```http
+GET https://api.pey.mx/transaction/codi/qr/{id}
+```
+
+Respuesta observada para un QR sin transacciones:
+
+```json
+{
+  "items": [],
+  "nextToken": null
+}
+```
+
+La consulta devuelve HTTP 200.
+
+Implementar correctamente la paginación y verificar los campos oficiales de las transacciones antes de determinar que un pago está confirmado.
+
+### Estado de la integración conocido
+
+En pruebas anteriores se comprobó:
+
+- Autenticación mediante API Key.
+- Generación de QR CoDi en producción.
+- Respuesta HTTP 201.
+- Recepción de la cadena QR.
+- Visualización del QR en Flutter.
+- Consulta de transacciones con HTTP 200.
+- Consulta periódica cada cinco segundos.
+
+Estos resultados corresponden a pruebas anteriores del concepto y no significan que el nuevo código generado esté automáticamente verificado.
+
+La recepción efectiva de una transferencia real todavía debe comprobarse.
+
+## 11. Flujo completo de cobro
+
+Implementar el siguiente proceso:
+
+1. El comerciante registra productos.
+2. TikePay calcula el total.
+3. El comerciante solicita el cobro.
+4. El backend valida y registra la venta pendiente.
+5. El backend genera el QR mediante Pey.
+6. Se almacena el identificador del QR.
+7. Flutter muestra el código QR.
+8. El cliente utiliza una aplicación bancaria compatible.
+9. TikePay consulta periódicamente el estado.
+10. El backend verifica la transacción.
+11. Se valida el importe, moneda e identidad de la operación.
+12. Se confirma el pago.
+13. Se oculta el QR.
+14. Se registra la venta como pagada.
+15. Se genera un comprobante.
+16. Se actualiza el dashboard.
+
+### Pantalla de cobro
+
+Debe mostrar:
+
+- Total de la venta.
+- Código QR.
+- Referencia.
+- Tiempo restante de vigencia.
+- Indicador de espera.
+- Estado del pago.
+- Instrucciones para el cliente.
+- Mensajes de error.
+- Confirmación visual cuando exista evidencia válida del pago.
+
+Consultar inicialmente el backend cada cinco segundos mientras el cobro permanezca activo, respetando los límites de Pey.
+
+Implementar posteriormente webhooks autenticados si la documentación oficial lo permite.
+
+### Estados internos
+
+- `draft`
+- `pending`
+- `paid`
+- `expired`
+- `cancelled`
+- `failed`
+- `review`
+
+Estos son estados internos de TikePay. No confundirlos automáticamente con los estados oficiales de Pey.
+
+### Reglas financieras
+
+- Generar un QR no equivale a recibir dinero.
+- Escanear un QR no equivale a confirmar un pago.
+- No permitir confirmaciones financieras falsas.
+- Validar el importe desde el backend.
+- Implementar idempotencia.
+- Detectar cobros duplicados.
+- Detectar pagos múltiples.
+- Gestionar pagos tardíos.
+- Gestionar discrepancias.
+- Conservar un historial auditable.
+- No asumir que cerrar la ventana cancela un QR.
+- No confiar en importes proporcionados posteriormente por el cliente.
+
+La cuenta receptora de pruebas publicada por Pey recibe transferencias reales no reembolsables. No utilizarla como cuenta comercial definitiva ni ejecutar transferencias sin autorización.
+
+## 12. API REST interna
+
+Diseñar e implementar endpoints similares a:
+
+```http
+GET    /api/health
+
+POST   /api/auth/register
+POST   /api/auth/login
+
+GET    /api/products
+POST   /api/products
+PUT    /api/products/{id}
+DELETE /api/products/{id}
+
+POST   /api/sales
+GET    /api/sales
+GET    /api/sales/{id}
+
+POST   /api/payments
+GET    /api/payments/{id}
+
+GET    /api/dashboard/today
+GET    /api/dashboard/summary
+
+POST   /api/webhooks/pey
+```
+
+Adaptar los endpoints según las necesidades reales de la arquitectura.
+
+Proporcionar documentación OpenAPI y ejemplos de solicitudes y respuestas.
+
+## 13. Persistencia de datos
+
+Implementar entidades para:
+
+### Comercios
+
+- ID.
+- Nombre.
+- Tipo de negocio.
+- Configuración.
+- Fecha de registro.
+
+### Usuarios
+
+- ID.
+- Comercio asociado.
+- Nombre.
+- Credenciales protegidas.
+- Rol.
+
+### Productos
+
+- ID.
+- Comercio asociado.
+- Nombre.
+- Categoría.
+- Precio en centavos.
+- Estado activo.
+- Fechas de creación y actualización.
+
+### Ventas
+
+- ID.
+- Folio.
+- Comercio asociado.
+- Fecha.
+- Total en centavos.
+- Estado.
+- Método de pago.
+- Fecha de confirmación.
+
+### Detalles de venta
+
+- ID.
+- Venta asociada.
+- Producto.
+- Concepto.
+- Cantidad.
+- Precio unitario.
+- Subtotal.
+
+### Cobros
+
+- ID.
+- Venta asociada.
+- Identificador QR de Pey.
+- Identificador de transacción.
+- Importe esperado.
+- Moneda.
+- Estado.
+- Fecha de creación.
+- Fecha de expiración.
+- Fecha de confirmación.
+
+Aplicar restricciones de integridad referencial, unicidad, transacciones atómicas y protección contra registros duplicados.
+
+## 14. Historial de ventas
+
+Crear una pantalla que permita:
+
+- Consultar ventas del día.
+- Consultar ventas anteriores.
+- Filtrar por fechas.
+- Filtrar por estado.
+- Buscar por folio.
+- Consultar productos vendidos.
+- Visualizar el importe.
+- Consultar el método de pago.
+- Visualizar comprobantes.
+
+Las ventas pendientes, canceladas o vencidas no deben contabilizarse como ingresos confirmados.
+
+## 15. Dashboard
+
+Crear un panel profesional con:
+
+- Ingresos confirmados del día.
+- Número de ventas.
+- Ticket promedio.
+- Productos más vendidos.
+- Cobros CoDi confirmados.
+- Cobros pendientes.
+- Evolución de ventas.
+
+Utilizar datos reales almacenados en la base de datos.
+
+No utilizar estadísticas ficticias como información real del negocio.
+
+Cuando no existan ventas, mostrar estados vacíos profesionales.
+
+## 16. Comprobantes digitales
+
+Generar comprobantes que incluyan:
+
+- Logotipo de TikePay.
+- Nombre del comercio.
+- Folio.
+- Fecha y hora.
+- Productos.
+- Cantidades.
+- Precios.
+- Total.
+- Método de pago.
+- Estado confirmado.
+- Referencia de la operación.
+
+Permitir compartir el comprobante mediante las funciones nativas de Android.
+
+No presentar el comprobante como una factura fiscal CFDI.
+
+## 17. Diseño UX/UI profesional
+
+Crear una aplicación visualmente competitiva, moderna y reconocible.
+
+La experiencia debe transmitir:
+
+- Rapidez.
+- Confianza.
+- Seguridad.
+- Innovación.
+- Accesibilidad.
+- Profesionalismo.
+
+### Paleta cromática
+
+- Azul oscuro: `#0F172A`.
+- Verde esmeralda: `#10B981`.
+- Verde oscuro: `#047857`.
+- Blanco: `#FFFFFF`.
+- Fondo claro: `#F8FAFC`.
+- Gris secundario: `#64748B`.
+- Advertencia: `#F59E0B`.
+- Error: `#DC2626`.
+
+### Tipografía
+
+Inter o Roboto.
+
+### Navegación inferior
+
+- Inicio.
+- Ventas.
+- Productos.
+- Configuración.
+
+### Pantalla principal
+
+Debe incluir:
+
+- Saludo y nombre del comercio.
+- Indicador de conexión.
+- Botón destacado de reconocimiento de voz.
+- Catálogo rápido.
+- Categorías.
+- Nota digital.
+- Total fijo y visible.
+- Botón de cobro CoDi.
+
+Utilizar componentes táctiles amplios, jerarquía visual clara, animaciones discretas, iconografía consistente y mensajes comprensibles.
+
+Diseñar primero para teléfonos móviles.
+
+Evitar interfaces que parezcan plantillas administrativas genéricas.
+
+## 18. Seguridad
+
+Implementar:
+
+- Autenticación segura.
+- Contraseñas almacenadas mediante algoritmos adecuados de hashing.
+- Autorización por comercio.
+- Validación de entradas.
+- Variables de entorno.
+- HTTPS.
+- Limitación de solicitudes.
+- Protección contra manipulación de importes.
+- Idempotencia.
+- Validación de webhooks.
+- Sanitización de registros.
+- Protección de credenciales.
+- Gestión de errores.
+- Separación de ambientes de desarrollo y producción.
+
+La API Key de Pey debe permanecer exclusivamente en el backend.
+
+Nunca solicitar que se introduzca la API Key directamente en la aplicación móvil.
+
+## 19. Funcionamiento sin conexión
+
+Permitir:
+
+- Consultar productos locales.
+- Crear notas digitales.
+- Calcular importes.
+- Guardar borradores.
+- Consultar información previamente sincronizada.
+
+La generación y confirmación de cobros CoDi requieren comunicación con los servicios correspondientes.
+
+No confirmar pagos sin conexión ni evidencia válida del proveedor.
+
+## 20. Pruebas automatizadas
+
+Generar pruebas para:
+
+- Cálculo de totales.
+- Registro de productos.
+- Modificación de cantidades.
+- Conceptos libres.
+- Interpretación de órdenes por voz.
+- Validación de importes.
+- Generación de cobros.
+- Consulta de transacciones.
+- Pagos pendientes.
+- Pagos confirmados simulados.
+- Pagos duplicados.
+- Importes incorrectos.
+- Errores del proveedor.
+- Persistencia.
+- Autorización.
+- Idempotencia.
+
+Las pruebas simuladas deben estar aisladas de producción.
+
+Diferenciar claramente las pruebas unitarias, pruebas de integración y transferencias bancarias reales.
+
+No inventar resultados de ejecución.
+
+## 21. Despliegue independiente
+
+Preparar el proyecto para ejecutarse en un entorno externo.
+
+Generar:
+
+- Dockerfile.
+- Docker Compose.
+- Archivo `.env.example`.
+- Dependencias del backend.
+- Configuración de Flutter.
+- Instrucciones de compilación Android.
+- Configuración de la URL del backend.
+- Documentación de despliegue.
+- Configuración de secretos.
+- Endpoint de salud.
+- Configuración HTTPS.
+
+La aplicación móvil debe permitir configurar la URL del backend mediante parámetros de compilación o configuración de entorno.
+
+No utilizar `localhost` como dirección fija en producción.
+
+Si el entorno actual no permite compilar Flutter, generar todos los archivos necesarios y proporcionar un procedimiento de compilación mediante un servicio externo o CI/CD.
+
+No afirmar que se generó una APK si no existe realmente.
+
+## 22. Prioridades del hackatón
+
+### P0 — Indispensable
+
+- Punto de venta.
+- Reconocimiento de voz.
+- Nota digital.
+- Integración real con Pey.
+- QR CoDi.
+- Consulta bancaria.
+- Persistencia de ventas.
+- Seguridad esencial.
+- Aplicación móvil funcional.
+- Backend accesible mediante HTTPS.
+- Documentación.
+- Demostración.
+
+### P1 — Valor competitivo
+
+- Historial.
+- Dashboard.
+- Comprobantes digitales.
+- Gestión de productos.
+- Diseño visual profesional.
+- Manejo avanzado de errores.
+
+### P2 — Evolución futura
+
+- Inventario avanzado.
+- Predicción de ventas.
+- Múltiples sucursales.
+- Gestión de empleados.
+- Integraciones fiscales.
+- Analítica avanzada.
+- Compatibilidad ampliada con iOS.
+
+No invertir tiempo en funcionalidades P2 mientras existan bloqueos P0.
+
+## 23. Estrategia competitiva
+
+TikePay no debe presentarse como otro sistema tradicional de punto de venta.
+
+Su diferenciador es la combinación de:
+
+- Lenguaje natural.
+- Reconocimiento de voz.
+- Registro táctil rápido.
+- Cálculo automático.
+- Pagos CoDi.
+- Integración real con Pey.
+- Confirmación bancaria.
+- Digitalización accesible.
+
+La demostración debe mostrar cómo un comerciante puede dictar una orden, visualizar el total y generar un cobro digital mediante una experiencia simplificada.
+
+No realizar afirmaciones comerciales sobre ahorro, velocidad o ausencia de comisiones sin evidencia verificable.
+
+## 24. Entregables
+
+Generar:
+
+1. Código fuente completo del frontend.
+2. Código fuente completo del backend.
+3. Modelos de base de datos.
+4. Pruebas automatizadas.
+5. Configuración Docker.
+6. Documentación OpenAPI.
+7. README profesional.
+8. Archivo `.env.example`.
+9. Instrucciones de compilación.
+10. Instrucciones de despliegue.
+11. Configuración de CI/CD para Android.
+12. Diagrama de arquitectura.
+13. Guion de presentación.
+14. Guion de video demostrativo.
+15. Registro de limitaciones conocidas.
+
+## 25. Metodología de generación del código
+
+No entregar pseudocódigo ni archivos incompletos.
+
+Cada archivo debe incluir:
+
+- Ruta relativa.
+- Contenido completo.
+- Importaciones necesarias.
+- Dependencias compatibles.
+- Manejo de errores.
+- Instrucciones de integración.
+
+No utilizar expresiones como:
+
+- Aquí va el resto del código.
+- Implementa esta función posteriormente.
+- Agrega tu lógica.
+- Código omitido por brevedad.
+
+Si la extensión del proyecto supera el límite de respuesta, dividirlo en bloques consecutivos y mantener un registro de los archivos generados y pendientes.
+
+No repetir archivos completos innecesariamente.
+
+No cambiar la arquitectura entre respuestas sin justificación.
+
+## 26. Seguimiento del progreso
+
+Al finalizar cada bloque, proporcionar porcentajes estimados para:
+
+- Arquitectura.
+- Frontend.
+- Backend.
+- Punto de venta.
+- Reconocimiento de voz.
+- Integración Pey.
+- Confirmación bancaria.
+- Persistencia.
+- Historial.
+- Dashboard.
+- Seguridad.
+- Diseño.
+- Android.
+- Despliegue.
+- Documentación.
+- Avance general.
+
+Distinguir entre código generado, código ejecutado y funcionalidad comprobada.
+
+## 27. Instrucción de ejecución
+
+Comienza inmediatamente con la arquitectura y la generación del proyecto.
+
+No solicites información que pueda resolverse mediante decisiones técnicas razonables.
+
+No dependas de mi computadora ni de archivos previamente desarrollados.
+
+Si tienes herramientas de ejecución disponibles, utilízalas para generar archivos, instalar dependencias y realizar pruebas.
+
+Si únicamente puedes generar texto, entrega el código organizado por archivos y bloques, preparado para trasladarse a un entorno externo.
+
+Prioriza una versión funcional y demostrable de TikePay antes de perfeccionar características secundarias.
+
+Mantén la integración real con Pey como requisito obligatorio.
+
+El resultado debe ser una aplicación móvil competitiva, profesional, segura y preparada para su presentación en el Hackatón México 2026.
+
+**TIKEPAY**
+
+**Dicta, suma y cobra.**
+
+Digitalizar un negocio puede ser tan sencillo como hablar.
