@@ -1,0 +1,55 @@
+# Demo local de TikePay.
+#
+# Por defecto PEY_MOCK=true: los QR y pagos son SIMULADOS para poder probar la
+# app sin credenciales. Para integración real crea un archivo .env (copia
+# .env.example) con PEY_MOCK=false, PEY_API_KEY y PEY_WEBHOOK_SECRET.
+#
+#   docker compose up --build
+#
+# API:     http://localhost:8000
+# Swagger: http://localhost:8000/docs
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/tikepay.db}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
+      PEY_API_KEY: ${PEY_API_KEY:-}
+      PEY_BASE_URL: ${PEY_BASE_URL:-https://api.pey.mx}
+      PEY_WEBHOOK_SECRET: ${PEY_WEBHOOK_SECRET:-}
+      PEY_MOCK: ${PEY_MOCK:-true}
+      PEY_QR_EXPIRATION_SECONDS: ${PEY_QR_EXPIRATION_SECONDS:-600}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-30}
+    ports:
+      - "8000:8000"
+    volumes:
+      - tikepay_data:/app/data
+    restart: unless-stopped
+
+  # Perfil opcional para usar PostgreSQL en lugar de SQLite:
+  #   docker compose --profile postgres up --build
+  # y en .env: DATABASE_URL=postgresql+psycopg://tikepay:tikepay@postgres:5432/tikepay
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tikepay}
+      POSTGRES_USER: ${POSTGRES_USER:-tikepay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tikepay}
+    volumes:
+      - tikepay_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tikepay} -d ${POSTGRES_DB:-tikepay}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tikepay_data:
+  tikepay_pgdata:

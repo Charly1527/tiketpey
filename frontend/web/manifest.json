@@ -1,11 +1,11 @@
 {
-    "name": "tikepay",
-    "short_name": "tikepay",
+    "name": "TikePay",
+    "short_name": "TikePay",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Dicta, suma y cobra. Punto de venta con voz y cobros CoDi.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

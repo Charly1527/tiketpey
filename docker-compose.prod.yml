@@ -1,0 +1,56 @@
+# Despliegue de producción con HTTPS automático (Caddy + Let's Encrypt).
+#
+# Requisitos:
+# 1. Un dominio apuntando al servidor (por ejemplo api.tunegocio.mx).
+# 2. Archivo .env junto a este compose con:
+#      DOMAIN=api.tunegocio.mx
+#      APP_ENV=production
+#      JWT_SECRET=<secreto de 32+ caracteres>
+#      PEY_MOCK=false
+#      PEY_API_KEY=<tu api key de Pey>
+#      PEY_WEBHOOK_SECRET=<secreto whsec_... de tu webhook de Pey>
+#      PEY_BASE_URL=https://api.pey.mx
+#      CORS_ORIGINS=https://app.tunegocio.mx
+# 3. Puertos 80 y 443 abiertos en el servidor.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# El backend escucha solo en la red interna de Docker; Caddy publica HTTPS.
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: production
+      DATABASE_URL: sqlite:////app/data/tikepay.db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET es obligatorio}
+      PEY_API_KEY: ${PEY_API_KEY:?PEY_API_KEY es obligatoria}
+      PEY_BASE_URL: ${PEY_BASE_URL:-https://api.pey.mx}
+      PEY_WEBHOOK_SECRET: ${PEY_WEBHOOK_SECRET:?PEY_WEBHOOK_SECRET es obligatorio}
+      PEY_MOCK: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-30}
+    volumes:
+      - tikepay_data:/app/data
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN es obligatorio}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  tikepay_data:
+  caddy_data:
+  caddy_config:
