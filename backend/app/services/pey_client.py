@@ -256,7 +256,7 @@ class MockPeyClient:
     ) -> ProviderQr:
         with self._lock:
             self._counter += 1
-            qr_id = f"MOCK{self._counter:08X}"
+            qr_id = f"MOCK{secrets.token_hex(16)}"
             qr_string = json.dumps(
                 {
                     "TYP": 1,
@@ -319,7 +319,7 @@ class MockPeyClient:
             if qr is None:
                 raise PeyError("QR no encontrado", status_code=404, error_type="NOT_FOUND")
             self._counter += 1
-            tx_id = transaction_id or f"MOCKTX{self._counter:010d}"
+            tx_id = transaction_id or f"MOCKTX{secrets.token_hex(16)}"
             now = int(datetime.now(timezone.utc).timestamp())
             tx = ProviderTransaction(
                 id=tx_id,
